@@ -24,6 +24,7 @@ parser.add_argument("--update", default=False, action='store_true', help="Update
 parser.add_argument("--delete", default=False, action='store_true', help="Delete events")
 parser.add_argument("--course", default=False, action='store_true', help="Course event")
 parser.add_argument("--post_mortem", default=False, action='store_true', help="Post_mortem event")
+parser.add_argument("--présentiel", "--presentiel", dest="presentiel", action='store_true', help="Create or update an in-person course event without a Zoom invitation")
 parser.add_argument("--no-notifications", default=False, action='store_true', help="Do not send update notifications to attendees")
 parser.add_argument("--dry-run", default=False, action='store_true', help="Dry-run")
 args = parser.parse_args()
@@ -78,12 +79,18 @@ for session in sessions:
         attendees = [trainers.calendar_email(key) for key in get_trainer_keys(session, ['instructor', 'host', 'assistants'])]
         google_meet_link = config['google.calendar']['google_meet_link']
         post_mortem_doc_link = config['slack']['post_mortem_link']
+        if args.presentiel:
+            course_description = "Événement en présentiel."
+            if session['site']:
+                course_description += f" Lieu : {session['site']}."
+        else:
+            course_description = "Voyez l'invitation envoyée par Zoom, ou encore le canal sur Slack pour les liens"
         event_dict = {
             "course": {
                 "title": f"{get_title(session)}",
                 "start_time": to_iso8061(session['start_date']) + timedelta(minutes=start_offset_minutes),
                 "end_time": to_iso8061(session['end_date']),
-                "description": f"""Voyez l'invitation envoyée par Zoom, ou encore le canal sur Slack pour les liens""",
+                "description": course_description,
                 "session_id": 'private_gcal_id'
             },
             "post_mortem": {
